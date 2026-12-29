@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">海驭</string>
+    <string name="app_slogan">以海赋智，以缰束流</string>
+    <string name="task_widget_label">任务</string>
+    <string name="task_widget_description">查看待做与已完成任务</string>
+</resources>

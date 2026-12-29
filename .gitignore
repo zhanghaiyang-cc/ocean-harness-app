@@ -1,0 +1,15 @@
+*.iml
+.gradle/
+local.properties
+.idea/
+.DS_Store
+build/
+captures/
+.externalNativeBuild/
+.cxx/
+app/build/
+.workbuddy/
+# release signing (do not commit)
+keystore.properties
+ocean-release.jks
+*.jks
