@@ -1340,11 +1340,24 @@ private suspend fun restoreSession() {
             return true
         }
 
+        /** 服务端订阅积压/掉线类错误：run 仍在跑，带 lastSeq 续传即可恢复。 */
+        private fun recoverableError(data: String): Boolean {
+            val event = decode<SseError>(data) ?: return false
+            return event.status == 503 && event.message.contains("订阅积压")
+        }
+
         private fun listener(): ChatStreamListener = object : ChatStreamListener {
             override fun onEvent(id: String?, type: String, data: String) {
                 if (cancelled) return
-                id?.toLongOrNull()?.let { lastSeq = it }
-                if (type == "done" || type == "error") finished = true
+                id?.toLongOrNull()?.let { seq ->
+                    if (seq != lastSeq) attempts = 0
+                    lastSeq = seq
+                }
+                if (type == "done") finished = true
+                if (type == "error") {
+                    if (recoverableError(data) && resume()) return
+                    finished = true
+                }
                 if (type == "run") {
                     decode<SseRun>(data)?.let { event ->
                         if (event.runId.isNotBlank()) runId = event.runId
@@ -1389,7 +1402,8 @@ private suspend fun restoreSession() {
             }
 
             override fun onFailure(message: String, status: Int?) {
-                if (cancelled || finished || (status == null && resume())) return
+                if (cancelled || finished) return
+                if ((status == null || status >= 500) && resume()) return
                 val reasoningLocked = status == 403 && message.contains("思考模式不可变")
                 if (reasoningLocked) {
                     this@OceanViewModel.setReasoningLevel("")
